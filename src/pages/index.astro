@@ -7,6 +7,7 @@ import Layout from '../layouts/Layout.astro';
 <Layout>
   <main>
     <header><a class="brand" href="#">ASTRO<span> / </span>INVEST</a><div class="header-right"><span class="tag">A different perspective on timing</span><div class="theme-controls" role="group" aria-label="Colour theme"><button type="button" data-set-theme="dark" aria-label="Dark theme" title="Dark theme" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 13A9 9 0 0 1 11 3.2 9 9 0 1 0 20.8 13Z" /></svg></button><button type="button" data-set-theme="light" aria-label="Light theme" title="Light theme" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button></div></div></header>
+    <div class="export-actions" data-html2canvas-ignore><span class="eyebrow">EXPORT</span><button type="button" id="export-copy">Copy screenshot</button><button type="button" id="export-download">Download PNG</button><span id="export-status" role="status"></span></div>
     <section class="intro"><span class="eyebrow">YOUR PLACE IN THE CYCLE</span><h1>A little perspective.<br /><em>A bigger picture.</em></h1><p>Find your location. Explore the sky. Follow the rhythms.</p></section>
     <section class="location panel">
       <div><span class="eyebrow">01 / SET YOUR OBSERVATORY</span><h2>Where in the world are you?</h2><form id="location-form"><label class="sr" for="city">City or town</label><input id="city" placeholder="Enter a city or town…" autocomplete="off" required minlength="2" maxlength="100" /><button type="submit">Find location <span aria-hidden="true">→</span></button></form><div id="places" aria-label="Location search results"></div><p id="location-status" role="status">Choose a city to make this your local sky. Melbourne is shown as an example.</p><div class="location-meta"><strong id="place-name">Melbourne, Australia</strong><span id="coordinates">37.81° S · 144.96° E</span></div></div>
@@ -26,8 +27,10 @@ import Layout from '../layouts/Layout.astro';
 .header-right,.theme-controls{display:flex;align-items:center;gap:12px}.theme-controls{gap:6px}.theme-controls button{width:34px;height:34px;display:grid;place-items:center;padding:8px;border-radius:50%;background:var(--panel);color:var(--muted);border:1px solid var(--line)}.theme-controls button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}.theme-controls svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}#timeline{cursor:crosshair}#chart-readout{color:var(--ink);font-variant-numeric:tabular-nums;min-height:18px}
 html[data-theme=light]{color-scheme:light;--bg:#f5f0f4;--panel:#fffafd;--line:#d9cbdc;--ink:#35263d;--muted:#75617e;--gold:#946627;--lavender:#7954ad;--mint:#27765c}html[data-theme=light] body{background:radial-gradient(ellipse at 10% 5%,#e6d5e988,transparent 45%),var(--bg)}html[data-theme=light] .panel{background:linear-gradient(135deg,#fffafd,#eee3ed);box-shadow:0 12px 35px #50305008}html[data-theme=light] .location{background:linear-gradient(120deg,#eedce9,#fffafd 65%,#f4e7d6)}html[data-theme=light] h1 em{background:linear-gradient(100deg,#946627,#86599a);background-clip:text}html[data-theme=light] input{background:#fffafd;color:var(--ink)}html[data-theme=light] button{color:#fffafd}html[data-theme=light] #places button{background:#eee3ed;color:var(--ink)}html[data-theme=light] .planet-row{border-color:#35263d15}html[data-theme=light] .theme-controls button{color:var(--muted)}html[data-theme=light] .theme-controls button[aria-pressed=true]{color:var(--gold)}html[data-theme=light] .window button{color:var(--gold)}html[data-theme=light] #world rect{fill:#e7dbe9}html[data-theme=light] #timeline{background:#35263d;border-radius:8px}html[data-theme=light] .wheel-panel{background:#302637}html[data-theme=light] .wheel-panel .panel-top,html[data-theme=light] .wheel-panel .caption{color:#c7b9cf}html[data-theme=light] .wheel-panel .dot-label{color:#92d7bd}
 select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px;display:block;margin-top:4px;cursor:pointer}select:focus-visible{outline:2px solid var(--gold);outline-offset:3px}.windows .window p,.methodology,.methodology summary,footer p{font-size:14px;line-height:1.7}.window button{font-size:13px}.outlook .caption,.chart-labels,footer .tag{font-size:12px}#chart-readout{font-size:14px;min-height:48px}.sky-grid{overflow-anchor:none}.outlook{overflow-anchor:none}.score strong{display:inline-block;min-width:2ch;font-variant-numeric:tabular-nums}#sky-time{min-height:36px}
+.export-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding-top:16px}.export-actions button{padding:7px 12px;font-size:12px;background:var(--panel);color:var(--gold)}#export-status{font-size:12px;color:var(--muted)}
 </style>
 <script>
+import html2canvas from 'html2canvas';
 import { Body, GeoVector, Ecliptic, Equator, Horizon, Observer } from 'astronomy-engine';
 const $ = <T extends HTMLElement = HTMLElement>(id:string) => document.getElementById(id) as T;
 const bodies=[Body.Sun,Body.Moon,Body.Mercury,Body.Venus,Body.Mars,Body.Jupiter,Body.Saturn];
@@ -63,5 +66,26 @@ chart.addEventListener('click',event=>{const matrix=chart.getScreenCTM();if(matr
 const setTheme=(theme:string)=>{document.documentElement.dataset.theme=theme;document.querySelectorAll<HTMLButtonElement>('[data-set-theme]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.setTheme===theme)));try{localStorage.setItem('astro-theme',theme)}catch{}};
 let theme='dark';try{theme=localStorage.getItem('astro-theme')==='light'?'light':'dark'}catch{}
 setTheme(theme);document.querySelectorAll<HTMLButtonElement>('[data-set-theme]').forEach(b=>b.addEventListener('click',()=>setTheme(b.dataset.setTheme!)));
+let exporting=false;
+async function captureImage(){
+  await document.fonts.ready;
+  const target=document.querySelector('main')!;
+  const canvas=await html2canvas(target,{backgroundColor:getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(),scale:Math.min(1.75,Math.sqrt(20000000/(target.scrollWidth*target.scrollHeight))),useCORS:true,onclone:doc=>{doc.querySelectorAll<HTMLElement>('h1 em').forEach(el=>{el.style.background='none';el.style.color=doc.documentElement.dataset.theme==='light'?'#946627':'#eac48b'});}});
+  return new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('PNG encoding failed')),'image/png'));
+}
+function downloadImage(blob:Blob){const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='astro-invest-'+baseDate+'.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+async function exportImage(copy:boolean){
+  if(exporting)return;exporting=true;
+  const buttons=[$<HTMLButtonElement>('export-copy'),$<HTMLButtonElement>('export-download')];buttons.forEach(b=>b.disabled=true);$('export-status').textContent='Preparing image…';
+  const image=captureImage();
+  try{
+    if(copy && navigator.clipboard?.write && typeof ClipboardItem!=='undefined'){
+      try{await navigator.clipboard.write([new ClipboardItem({'image/png':image})]);$('export-status').textContent='Screenshot copied';}
+      catch(error){downloadImage(await image);$('export-status').textContent='Copy blocked ('+(error instanceof Error?error.name:'browser')+') — PNG downloaded instead';}
+    }else{downloadImage(await image);$('export-status').textContent=copy?'Image clipboard unavailable — PNG downloaded instead':'PNG downloaded';}
+  }catch(error){$('export-status').textContent='Export failed ('+(error instanceof Error?error.message:'unknown error')+'). Please try again.';}
+  finally{exporting=false;buttons.forEach(b=>b.disabled=false);}
+}
+$('export-copy').addEventListener('click',()=>exportImage(true));$('export-download').addEventListener('click',()=>exportImage(false));
 render();map();
 </script>
